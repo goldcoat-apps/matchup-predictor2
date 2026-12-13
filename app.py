@@ -6,10 +6,14 @@ from fastapi.responses import JSONResponse
 from google import genai
 
 app = FastAPI()
-client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
 def resolve_global_matchup(sport: str, team_a: str, team_b: str, league_hint: str | None = None):
-    hint_text = f'User League/Country Hint: "{league_hint}"' if league_hint else "No league hint provided (infer from teams)."
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY is missing in Vercel Environment Variables.")
+    client = genai.Client(api_key=api_key)
+
+    hint_text = f'User League/Country Hint: "{league_hint}"' if league_hint else "No league hint provided."
     prompt = f"""
     Identify the {sport} league and official team names for:
     Home: "{team_a}"
@@ -19,9 +23,8 @@ def resolve_global_matchup(sport: str, team_a: str, team_b: str, league_hint: st
     Provide the exact ESPN API sport path and league slug. Examples:
     - Football: "soccer/eng.1" (EPL), "soccer/eng.2" (Championship), "soccer/eng.3" (League One), 
       "soccer/gha.1" (Ghana Premier League), "soccer/nga.1" (NPFL), "soccer/rsa.1" (South Africa PSL),
-      "soccer/egy.1" (Egyptian Premier League), "soccer/esp.1" (La Liga), "soccer/esp.2" (Segunda),
-      "soccer/ned.1" (Eredivisie), "soccer/por.1" (Primeira Liga), "soccer/bra.1" (Brasileirao), 
-      "soccer/ecu.1" (Ecuador LigaPro), "soccer/uefa.champions", etc.
+      "soccer/egy.1" (Egyptian Premier League), "soccer/esp.1" (La Liga), "soccer/ned.1" (Eredivisie), 
+      "soccer/por.1" (Primeira Liga), "soccer/bra.1" (Brasileirao), "soccer/uefa.champions", etc.
     - Basketball: "basketball/nba", "basketball/mens-college-basketball" (NCAA), "basketball/wnba", 
       "basketball/eur.1" (EuroLeague), etc.
 
@@ -29,7 +32,7 @@ def resolve_global_matchup(sport: str, team_a: str, team_b: str, league_hint: st
     {{"espnPath": "sport/league_slug", "leagueName": "Readable League Name", "teamA": "Official Name", "teamB": "Official Name"}}
     """
     res = client.models.generate_content(
-        model="gemini-3.8-flash",
+        model="gemini-2.5-flash",
         contents=prompt,
         config={"response_mime_type": "application/json"}
     )
@@ -51,7 +54,7 @@ def fetch_espn_team_stats(espn_path: str, target_name: str):
             break
 
     if not matched_team:
-        raise ValueError(f"Team '{target_name}' not found in {espn_path}. Try adding a League/Country hint.")
+        raise ValueError(f"Team '{target_name}' not found in {espn_path}. Try typing the League name.")
 
     team_id = matched_team["id"]
     sched_url = f"https://espn.com{espn_path}/teams/{team_id}/schedule"
@@ -71,7 +74,7 @@ def fetch_espn_team_stats(espn_path: str, target_name: str):
                 completed.append({"for": my_pts, "against": opp_pts, "res": res_char})
 
     if not completed:
-        raise ValueError(f"No completed matches found yet this season for {matched_team['displayName']}.")
+        raise ValueError(f"No completed matches found yet for {matched_team['displayName']}.")
 
     recent = completed[-10:]
     last5 = [g["res"] for g in completed[-5:]]
@@ -132,7 +135,7 @@ def matchup(
             "resolved": {"teamA": {"name": name_a}, "teamB": {"name": name_b}},
             "last5": {"teamA": last5_a, "teamB": last5_b},
             "modelInputs": model_inputs,
-            "warnings": ["Powered by live global match logs (all divisions supported)."]
+            "warnings": ["Powered by live global match logs."]
         }
     except Exception as e:
         return JSONResponse(status_code=400, content={"error": str(e)})
