@@ -2,6 +2,21 @@ import os
 import json
 import requests
 from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse, JSONResponse
+from google import genai
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    if os.path.exists("public/index.html"):
+        return FileResponse("public/index.html")
+    return FileResponse("index.html")
+
+import os
+import json
+import requests
+from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 from google import genai
 
@@ -139,4 +154,5 @@ def matchup(
         }
     except Exception as e:
         return JSONResponse(status_code=400, content={"error": str(e)})
+
 
