@@ -317,7 +317,7 @@ def resolve_global_matchup(sport: str, team_a: str, team_b: str, league_hint: st
     return {"espnPath": path, "leagueName": lname, "teamA": team_a, "teamB": team_b, "warnings": warnings}
 
 def fetch_espn_team_stats(espn_path: str, target_name: str):
-    teams_url = f"https://espn.com{espn_path}/teams?limit=500"
+   teams_url = "https://espn.com" + espn_path + "/teams?limit=500"
     resp = requests.get(teams_url, timeout=10).json()
     
     leagues = resp.get("sports", [{}])[0].get("leagues", [{}])
@@ -335,7 +335,7 @@ def fetch_espn_team_stats(espn_path: str, target_name: str):
         raise ValueError(f"Team '{target_name}' not found in {espn_path}. Try typing the League name (e.g. Ghana, EPL, Championship, NBA).")
 
     team_id = matched_team["id"]
-    sched_url = f"https://espn.com{espn_path}/teams/{team_id}/schedule"
+ sched_url = "https://espn.com" + espn_path + "/teams/" + str(team_id) + "/schedule"
    sched = requests.get(sched_url, timeout=10).json()
 
     completed = []
