@@ -336,7 +336,7 @@ def fetch_espn_team_stats(espn_path: str, target_name: str):
 
     team_id = matched_team["id"]
     sched_url = f"https://espn.com{espn_path}/teams/{team_id}/schedule"
-    sched = requests.get(sched_url, timeout=10).json()
+   sched = requests.get(sched_url, timeout=10).json()
 
     completed = []
     for ev in sched.get("events", []):
